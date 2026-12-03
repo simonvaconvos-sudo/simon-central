@@ -1,0 +1,63 @@
+name: Sincronizar publicidades Drive
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: tv-drive-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar y validar imagenes
+        run: |
+          python -m pip install Pillow
+          python - <<'PY'
+          import json, urllib.request, pathlib, tempfile, hashlib, re, shutil
+          from PIL import Image, ImageOps
+          api = 'https://script.google.com/macros/s/AKfycbxQ14WDqUlircbO50j7hdL5VmydY2gjazuoVg3hLL8TVE2eSM0ql4hsjK6JRFmXf6W4/exec'
+          def get(url, limit):
+              with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent':'SimonCentralTV/1.0'}), timeout=30) as r:
+                  data = r.read(limit+1)
+                  if len(data)>limit: raise ValueError('Archivo demasiado grande')
+                  return data
+          rows = json.loads(get(api, 2000000))
+          if not isinstance(rows,list): raise ValueError('Lista invalida')
+          with tempfile.TemporaryDirectory() as tmp:
+              stage=pathlib.Path(tmp)
+              manifest=[]
+              for row in rows:
+                  ident=row['id']
+                  if not re.fullmatch(r'[A-Za-z0-9_-]+',ident): raise ValueError('ID invalido')
+                  raw=get('https://drive.google.com/thumbnail?id='+ident+'&sz=w1920', 20000000)
+                  from io import BytesIO
+                  with Image.open(BytesIO(raw)) as im:
+                      im=ImageOps.exif_transpose(im).convert('RGB')
+                      im.thumbnail((1920,1920))
+                      buf=BytesIO()
+                      im.save(buf,format='JPEG',quality=88)
+                      data=buf.getvalue()
+                  name=ident+'-'+hashlib.sha256(data).hexdigest()[:12]+'.jpg'
+                  (stage/name).write_bytes(data)
+                  manifest.append({'id':ident,'url':'./tv-drive/'+name})
+              (stage/'manifest.json').write_text(json.dumps(manifest,ensure_ascii=False),encoding='utf-8')
+              target=pathlib.Path('tv-drive')
+              target.mkdir(exist_ok=True)
+              for p in target.glob('*.jpg'):
+                  if not (stage/p.name).exists(): p.unlink()
+              for p in stage.iterdir(): shutil.copyfile(p,target/p.name)
+          PY
+      - name: Publicar solo si hay cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tv-drive/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Actualizar publicidades TV desde Drive"
+          git pull --rebase origin main
+          git push origin HEAD:main
