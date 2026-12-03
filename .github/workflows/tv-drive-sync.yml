@@ -26,10 +26,10 @@ jobs:
                   data = r.read(limit+1)
                   if len(data)>limit: raise ValueError('Archivo demasiado grande')
                   return data
-                  payload = get(api+'?callback=simonDriveCallback', 2000000).decode('utf-8-sig').strip()
-                    if payload.startswith('simonDriveCallback(') and payload.endswith(');'):
-                  payload = payload[len('simonDriveCallback('):-2]
-                  rows = json.loads(payload)
+          payload = get(api+'?callback=simonDriveCallback', 2000000).decode('utf-8-sig').strip()
+          if payload.startswith('simonDriveCallback(') and payload.endswith(');'):
+                payload = payload[len('simonDriveCallback('):-2]
+          rows = json.loads(payload)
           if not isinstance(rows,list): raise ValueError('Lista invalida')
           with tempfile.TemporaryDirectory() as tmp:
               stage=pathlib.Path(tmp)
