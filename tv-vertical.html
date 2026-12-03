@@ -1,34 +1,26 @@
 <!DOCTYPE html>
-<html lang="es">
-<head>
-<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simón Central | TV Vertical</title>
-<style type="text/css">
-html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#21171a;color:white;font-family:Arial,sans-serif}
-#screen{position:absolute;left:0;top:0;background:#21171a;-webkit-transform-origin:0 0;-moz-transform-origin:0 0;transform-origin:0 0}
-#logo,#photo{position:absolute;display:block;border:0}
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Simón Central | TV Vertical Drive</title>
+<style>
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#000;color:#fff;font-family:Arial,sans-serif}
+#screen{position:absolute;left:0;top:0;overflow:hidden;-webkit-transform-origin:0 0;transform-origin:0 0}
+#photo{position:absolute;display:none;border:0;-webkit-transform-origin:50% 50%;transform-origin:50% 50%}
 #message{position:absolute;left:5%;top:45%;width:90%;text-align:center;font-size:20px}
-</style>
-</head>
-<body>
-<div id="screen"><img id="logo" src="./logo-simon.png" alt="Simón Central"><img id="photo" alt="" style="display:none"><div id="message">Cargando productos...</div></div>
-<script type="text/javascript">
+</style></head><body><div id="screen"><img id="photo" alt=""><div id="message">Cargando publicidades...</div></div>
+<script>
 (function(){
-var api='https://ubowfiouykuashkxbqvk.supabase.co/functions/v1/simon-central-catalogo';
-var screen=document.getElementById('screen'),logo=document.getElementById('logo'),photo=document.getElementById('photo'),msg=document.getElementById('message');
-var items=[],index=-1,w=0,h=0,loading=false,serial=0,timer=null;
-function fit(el,x,y,bw,bh){var iw=el.naturalWidth||el.width,ih=el.naturalHeight||el.height;if(!iw||!ih)return;var s=Math.min(bw/iw,bh/ih);el.style.width=Math.round(iw*s)+'px';el.style.height=Math.round(ih*s)+'px';el.style.left=Math.round(x+(bw-iw*s)/2)+'px';el.style.top=Math.round(y+(bh-ih*s)/2)+'px';}
-function layout(){var vw=document.documentElement.clientWidth||window.innerWidth||1280,vh=document.documentElement.clientHeight||window.innerHeight||720;var left=location.search.indexOf('giro=izquierda')!==-1;w=vh;h=vw;screen.style.width=w+'px';screen.style.height=h+'px';var t=left?'translate(0px,'+vh+'px) rotate(-90deg)':'translate('+vw+'px,0px) rotate(90deg)';screen.style.webkitTransform=t;screen.style.MozTransform=t;screen.style.transform=t;fit(logo,w*.05,h*.03,w*.9,h*.17);if(photo.style.display!=='none')fit(photo,w*.04,h*.23,w*.92,h*.73);}
-logo.onload=layout;window.onresize=layout;layout();
+var api='https://script.google.com/macros/s/AKfycbxQ14WDqUlircbO50j7hdL5VmydY2gjazuoVg3hLL8TVE2eSM0ql4hsjK6JRFmXf6W4/exec';
+var screen=document.getElementById('screen'),photo=document.getElementById('photo'),msg=document.getElementById('message');
+var items=[],current='',w=0,h=0,timer=null,loading=false,active=false,serial=0,iw=0,ih=0;
+function transform(el,t){el.style.webkitTransform=t;el.style.transform=t;}
+function fit(){if(!iw||!ih)return;var sideways=iw>ih,aw=sideways?ih:iw,ah=sideways?iw:ih,s=Math.min(w/aw,h/ah);photo.style.width=Math.round(iw*s)+'px';photo.style.height=Math.round(ih*s)+'px';photo.style.left=Math.round((w-iw*s)/2)+'px';photo.style.top=Math.round((h-ih*s)/2)+'px';}
+function layout(){var vw=document.documentElement.clientWidth||window.innerWidth||1280,vh=document.documentElement.clientHeight||window.innerHeight||720;var portrait=vh>vw,right=location.search.indexOf('giro=derecha')!==-1;w=portrait?vw:vh;h=portrait?vh:vw;screen.style.width=w+'px';screen.style.height=h+'px';transform(screen,portrait?'none':right?'translate('+vw+'px,0px) rotate(90deg)':'translate(0px,'+vh+'px) rotate(-90deg)');fit();}
+function zoom(){var r=iw>ih?(location.search.indexOf('imagen=izquierda')!==-1?-90:90):0;photo.style.webkitTransition='none';photo.style.transition='none';transform(photo,'rotate('+r+'deg) scale(1)');var force=photo.offsetWidth;photo.style.webkitTransition='-webkit-transform 10s linear';photo.style.transition='transform 10s linear';transform(photo,'rotate('+r+'deg) scale(1.03)');}
 function schedule(ms){clearTimeout(timer);timer=setTimeout(next,ms);}
-function next(){if(!items.length)return;var token=++serial;index=(index+1)%items.length;var p=items[index];var watchdog=setTimeout(function(){if(token===serial){serial++;schedule(1000);}},15000);photo.onload=function(){if(token!==serial)return;clearTimeout(watchdog);photo.style.display='block';fit(photo,w*.04,h*.23,w*.92,h*.73);msg.style.display='none';schedule(10000);};photo.onerror=function(){if(token!==serial)return;clearTimeout(watchdog);if(photo.style.display==='none'){msg.innerHTML='No se pudo cargar la imagen. Reintentando...';}schedule(2000);};photo.src=p;}
-function accept(json){var body=json.data||json,ps=body.products||[],out=[],i,p,u;for(i=0;i<ps.length;i++){p=ps[i];u=p.image_url||p.imageUrl||(p.image&&p.image.url)||p.photo_url;if(typeof u==='string'&&/^https:\/\//i.test(u))out.push(u);}if(!out.length)return;var first=!items.length,old=items[index];items=out;index=-1;for(i=0;i<items.length;i++){if(items[i]===old){index=i;break;}}try{window.localStorage.setItem('central-tv-lite',JSON.stringify(items));}catch(e){}if(first)next();}
-function load(){if(loading)return;loading=true;var xhr,timeout;function fail(){loading=false;clearTimeout(timeout);if(!items.length)msg.innerHTML='Sin conexion al catalogo. Reintentando...';}try{xhr=new XMLHttpRequest();xhr.open('GET',api,true);xhr.onreadystatechange=function(){if(xhr.readyState!==4)return;clearTimeout(timeout);loading=false;if(xhr.status>=200&&xhr.status<300){try{accept(JSON.parse(xhr.responseText));if(!items.length)msg.innerHTML='Esperando imagenes de productos';}catch(e){fail();}}else fail();};timeout=setTimeout(function(){try{xhr.abort();}catch(e){}fail();},20000);xhr.send(null);}catch(e){fail();}}
-try{var cached=JSON.parse(window.localStorage.getItem('central-tv-lite')||'[]');if(cached.length){items=cached;next();}}catch(e){}
-load();setInterval(load,60000);
+function next(){if(!items.length){active=false;return;}active=true;var i=0,j;for(j=0;j<items.length;j++){if(items[j].id===current){i=(j+1)%items.length;break;}}var item=items[i],token=++serial,img=new Image(),watch=setTimeout(function(){if(token===serial){serial++;current=item.id;schedule(1000);}},15000);
+img.onload=function(){if(token!==serial)return;clearTimeout(watch);if(!items.length)return;var found=false,k;for(k=0;k<items.length;k++)if(items[k].id===item.id)found=true;if(!found){schedule(0);return;}iw=img.naturalWidth||img.width;ih=img.naturalHeight||img.height;photo.src=img.src;current=item.id;fit();photo.style.display='block';msg.style.display='none';zoom();schedule(10000);};
+img.onerror=function(){if(token!==serial)return;clearTimeout(watch);current=item.id;if(photo.style.display==='none')msg.innerHTML='No se pudo cargar la imagen. Reintentando...';schedule(2000);};img.src=item.url;}
+function accept(data){if(Object.prototype.toString.call(data)!=='[object Array]')throw new Error('Lista invalida');var out=[],i,p;for(i=0;i<data.length;i++){p=data[i];if(p&&typeof p.id==='string'&&typeof p.url==='string'&&/^https:\/\//i.test(p.url))out.push({id:p.id,url:p.url});}items=out;try{localStorage.setItem('central-tv-drive-v1',JSON.stringify(items));}catch(e){}if(!items.length){serial++;clearTimeout(timer);active=false;current='';photo.style.display='none';msg.style.display='block';msg.innerHTML='No hay imagenes en Google Drive';}else if(!active)next();}
+function load(){if(loading)return;loading=true;var xhr,timeout,done=false;function finish(ok){if(done)return;done=true;loading=false;clearTimeout(timeout);if(!ok&&!items.length){msg.style.display='block';msg.innerHTML='Sin conexion a Google Drive. Reintentando...';}}try{xhr=new XMLHttpRequest();xhr.open('GET',api+'?t='+new Date().getTime(),true);xhr.onreadystatechange=function(){if(xhr.readyState!==4||done)return;if(xhr.status>=200&&xhr.status<300){try{accept(JSON.parse(xhr.responseText));finish(true);}catch(e){finish(false);}}else finish(false);};timeout=setTimeout(function(){finish(false);try{xhr.abort();}catch(e){}},20000);xhr.send(null);}catch(e){finish(false);}}
+window.onresize=layout;layout();try{var cached=JSON.parse(localStorage.getItem('central-tv-drive-v1')||'[]');if(cached.length)accept(cached);}catch(e){}load();setInterval(load,60000);
 })();
-</script>
-<noscript>Este navegador necesita JavaScript habilitado.</noscript>
-</body>
-</html>
+</script><noscript>Este navegador necesita JavaScript habilitado.</noscript></body></html>
