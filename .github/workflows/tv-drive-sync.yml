@@ -29,6 +29,8 @@ jobs:
           payload = get(api+'?callback=simonDriveCallback', 2000000).decode('utf-8-sig').strip()
           if payload.startswith('simonDriveCallback(') and payload.endswith(');'):
                 payload = payload[len('simonDriveCallback('):-2]
+          print("Longitud:", len(payload))
+          print("Inicio de respuesta:", repr(payload[:100]))
           rows = json.loads(payload)
           if not isinstance(rows,list): raise ValueError('Lista invalida')
           with tempfile.TemporaryDirectory() as tmp:
